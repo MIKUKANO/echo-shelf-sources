@@ -1,4 +1,4 @@
-name: Validate and check source index
+name: 校验音源清单与索引同步
 
 on:
   push:

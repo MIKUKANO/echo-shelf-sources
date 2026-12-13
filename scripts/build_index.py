@@ -79,7 +79,7 @@ def build_payload() -> dict[str, Any]:
 
     return {
         "schemaVersion": 1,
-        "repoName": "EchoShelf Official Sources",
+        "repoName": "EchoShelf 官方音源仓库",
         "repoUrl": "https://github.com/MIKUKANO/echo-shelf-sources",
         "sources": manifests,
     }
