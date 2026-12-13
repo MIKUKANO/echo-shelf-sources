@@ -1,0 +1,20 @@
+{
+  "id": "librivox",
+  "name": "LibriVox 公开有声书",
+  "version": "1.0.0",
+  "lang": "en",
+  "type": "api_json",
+  "baseUrl": "https://librivox.org/api/feed/audiobooks",
+  "description": "由志愿者朗读的公版领域免费有声书库（LibriVox 官方公开 API）。",
+  "author": "EchoShelf",
+  "iconUrl": "",
+  "nsfw": false,
+  "auth": {
+    "mode": "none",
+    "fields": []
+  },
+  "endpoints": {
+    "latest": "/?format=json&extended=1&limit=20",
+    "search": "/?format=json&extended=1&title=^{query}"
+  }
+}

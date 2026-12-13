@@ -1,0 +1,25 @@
+{
+  "id": "podcast-rss",
+  "name": "RSS 播客订阅",
+  "version": "1.0.0",
+  "lang": "zh",
+  "type": "rss",
+  "baseUrl": "",
+  "description": "通用标准 RSS / Podcast 2.0 音频订阅源，支持导入任意公开或个人订阅 Feed。",
+  "author": "EchoShelf",
+  "iconUrl": "",
+  "nsfw": false,
+  "auth": {
+    "mode": "none",
+    "fields": [
+      {
+        "key": "feedUrl",
+        "label": "RSS 订阅地址",
+        "secret": false,
+        "required": true,
+        "placeholder": "https://example.com/feed.xml"
+      }
+    ]
+  },
+  "endpoints": {}
+}
