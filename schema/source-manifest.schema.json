@@ -52,6 +52,53 @@
         "loginUrl": {
           "type": "string"
         },
+        "loginUserAgent": {
+          "type": "string"
+        },
+        "checkEndpoint": {
+          "type": "string"
+        },
+        "cookieHeader": {
+          "type": "string"
+        },
+        "expiredStatuses": {
+          "type": "array",
+          "items": {
+            "type": ["integer", "string"]
+          }
+        },
+        "methods": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "logoutEndpoint": {
+          "type": "string"
+        },
+        "userInfoFields": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "webView": {
+          "type": "object",
+          "properties": {
+            "allowExternalSchemes": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "cookieDomains": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "successUrlPatterns": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "interceptRedirectHosts": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
         "fields": {
           "type": "array",
           "items": {
@@ -68,9 +115,94 @@
         }
       }
     },
+    "headers": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "playback": {
+      "type": "object",
+      "properties": {
+        "supportsDownload": { "type": "boolean", "default": true },
+        "exportable": { "type": "boolean", "default": false },
+        "mediaFormat": { "type": "string" },
+        "filenameTemplate": { "type": "string" },
+        "streamTtlSeconds": { "type": "integer", "minimum": 1 },
+        "maxConcurrency": { "type": "integer", "minimum": 1 },
+        "streamRequiresCookie": { "type": "boolean", "default": false },
+        "fallbackHosts": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "defaultQuality": { "type": "string" },
+        "qualities": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/qualityOption" }
+        },
+        "streamHeaders": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
     "endpoints": {
       "type": "object",
       "additionalProperties": { "type": "string" }
+    },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "responseFormat": { "type": "string", "enum": ["json"] },
+        "statusField": { "type": "string" },
+        "successValues": {
+          "type": "array",
+          "items": { "type": ["integer", "string"] }
+        },
+        "messageField": { "type": "string" },
+        "latest": { "$ref": "#/$defs/ruleAction" },
+        "search": { "$ref": "#/$defs/ruleAction" },
+        "detail": { "$ref": "#/$defs/ruleAction" },
+        "chapters": { "$ref": "#/$defs/ruleAction" },
+        "stream": { "$ref": "#/$defs/ruleAction" },
+        "collection": { "$ref": "#/$defs/ruleAction" },
+        "recent": { "$ref": "#/$defs/ruleAction" }
+      }
+    }
+  },
+  "$defs": {
+    "ruleAction": {
+      "type": "object",
+      "required": ["path"],
+      "properties": {
+        "method": { "type": "string", "enum": ["GET", "POST"], "default": "GET" },
+        "path": { "type": "string", "minLength": 1 },
+        "requiresAuth": { "type": "boolean", "default": false },
+        "pageSize": { "type": "integer", "minimum": 1 },
+        "maxPageSize": { "type": "integer", "minimum": 1 },
+        "itemsPath": { "type": "string" },
+        "dataPath": { "type": "string" },
+        "totalPath": { "type": "string" },
+        "fields": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "rejectIfNonEmpty": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "qualityOption": {
+      "type": "object",
+      "required": ["id", "label", "paramValue", "format"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "paramValue": { "type": "string", "minLength": 1 },
+        "format": { "type": "string", "minLength": 1 },
+        "bitrateKbps": { "type": "integer", "minimum": 1 },
+        "requiresVip": { "type": "boolean", "default": false },
+        "default": { "type": "boolean", "default": false }
+      }
     }
   }
 }
