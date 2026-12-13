@@ -136,6 +136,11 @@ def validate_manifest(data: Any, dir_name: str, file_path: Path) -> dict[str, An
                     _validate_positive_int(
                         q["bitrateKbps"], f"playback.qualities[{idx}].bitrateKbps", file_path
                     )
+                for bool_key in ("requiresVip", "requiresDecryption", "default"):
+                    if bool_key in q and not isinstance(q[bool_key], bool):
+                        raise ValueError(
+                            f"{file_path}: playback.qualities[{idx}].{bool_key} must be a boolean"
+                        )
         default_quality = playback.get("defaultQuality")
         if default_quality is not None:
             if not isinstance(default_quality, str) or not default_quality.strip():
@@ -143,6 +148,25 @@ def validate_manifest(data: Any, dir_name: str, file_path: Path) -> dict[str, An
             if qualities is not None and default_quality not in quality_ids:
                 raise ValueError(
                     f"{file_path}: playback.defaultQuality '{default_quality}' not found in playback.qualities"
+                )
+        decryption = playback.get("decryption")
+        if decryption is not None:
+            if not isinstance(decryption, dict):
+                raise ValueError(f"{file_path}: 'playback.decryption' must be an object")
+            if "enabled" in decryption and not isinstance(decryption["enabled"], bool):
+                raise ValueError(f"{file_path}: 'playback.decryption.enabled' must be a boolean")
+            for key in ("ekeyField", "outputFormat"):
+                if key in decryption:
+                    value = decryption[key]
+                    if not isinstance(value, str) or not value.strip():
+                        raise ValueError(
+                            f"{file_path}: 'playback.decryption.{key}' must be a non-empty string"
+                        )
+            if "encryptedExtensions" in decryption:
+                _validate_str_list(
+                    decryption["encryptedExtensions"],
+                    "playback.decryption.encryptedExtensions",
+                    file_path,
                 )
 
     rules = data.get("rules")

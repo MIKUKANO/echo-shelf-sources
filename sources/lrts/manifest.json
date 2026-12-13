@@ -1,11 +1,11 @@
 {
   "id": "lrts",
   "name": "懒人听书",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "lang": "zh",
   "type": "api_json",
   "baseUrl": "https://m.lrts.me/ajax",
-  "description": "懒人听书 M 站官方 JSON 接口源，支持热播榜单、搜索、书籍详情、分页章节与 VIP 完整 M4A 直链在线播放及离线缓存（需使用本人登录 Cookie，严格遵循账号已有权限）。",
+  "description": "懒人听书 M 站官方 JSON 接口源，支持热播榜单、搜索、书籍详情、分页章节与 VIP 音频在线播放及离线缓存；高品质/超高品质的 QMC2 加密流（.mgg）会在本机解密为标准 MP3/OGG/FLAC 后保存（需使用本人登录 Cookie，严格遵循账号已有权限）。",
   "author": "EchoShelf",
   "iconUrl": "https://assets.lrts.me/fed-lrts-wap/img/logo_round.6220c41.png",
   "nsfw": false,
@@ -68,8 +68,32 @@
         "bitrateKbps": 48,
         "requiresVip": false,
         "default": true
+      },
+      {
+        "id": "high",
+        "label": "高品质 (≈128kbps · QMC2 加密流，解密后为标准格式)",
+        "paramValue": "2",
+        "format": "mgg",
+        "bitrateKbps": 128,
+        "requiresVip": true,
+        "requiresDecryption": true
+      },
+      {
+        "id": "super",
+        "label": "超高品质 (≈320kbps · QMC2 加密流，解密后为标准格式)",
+        "paramValue": "3",
+        "format": "mgg",
+        "bitrateKbps": 320,
+        "requiresVip": true,
+        "requiresDecryption": true
       }
     ],
+    "decryption": {
+      "enabled": true,
+      "ekeyField": "ekey",
+      "encryptedExtensions": ["mgg", "mflac", "mmp4"],
+      "outputFormat": "auto"
+    },
     "streamHeaders": {
       "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
     }

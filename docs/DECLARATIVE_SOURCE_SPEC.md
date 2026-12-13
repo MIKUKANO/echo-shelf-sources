@@ -62,13 +62,36 @@
 | `streamRequiresCookie` | `bool` | 下载/播放音频直链本身是否需要携带登录 Cookie（`lrts` 实测为 `false`，直链托管于 `vb.stream.tencentmusic.com` TencentCOS，支持无 Cookie `200 / 206` 分片下载） |
 | `fallbackHosts` | `Array<string>` | 当主 CDN 域名连接异常时可用于域名替换回退的备选节点（如 `["vb.stream.tencentmusic.com", "up.wting.info", "ws.wting.info"]`） |
 | `defaultQuality` | `string` | 默认选中的音质档位 ID（对应 `qualities[].id`） |
-| `qualities` | `Array<QualityOption>` | 支持的音质/格式档位列表，每项含 `id`、`label`、`paramValue`（注入 `stream` 路径的 `{quality}` 占位符）、`format`、`bitrateKbps`、`requiresVip`、`default` |
+| `qualities` | `Array<QualityOption>` | 支持的音质/格式档位列表，每项含 `id`、`label`、`paramValue`（注入 `stream` 路径的 `{quality}` 占位符）、`format`、`bitrateKbps`、`requiresVip`、`requiresDecryption`、`default` |
 | `streamHeaders` | `Map<String, String>` | 请求音频直链时附带的轻量请求头（写入 `AudioStreamSource.headers`） |
+| `decryption` | `object` | QMC2（TME `ekey`）解密声明，见 2.4.1 节 |
 
 > **关于音质与离线保存的重要说明**：
 > - `lrts` 实测 `quality=1` 返回官方**无加密、完整 VIP 时长**的 `48kbps .m4a`（MP4/AAC）直链（`ekey == ""`）；Android / iOS 原生播放器及 `DownloadManager` 均可直接播放与离线保存为 `.m4a`，**无需任何 DRM 解密工具，也无需转码**。
-> - 更高码率档位（`quality=2/3`）返回腾讯音乐专属加密 `.mgg` 格式（携带 704 字符 `ekey`），**本规范明确不提供任何 DRM 解密或绕过能力**，`rules.stream.rejectIfNonEmpty: ["ekey"]` 会在解析阶段直接拦截加密流。
-> - 如需对已缓存的 `.m4a` 文件做离线导出保存，客户端可直接按 `filenameTemplate` 复制或导出未加密本地缓存文件，不触碰受保护格式。
+> - 更高码率档位（`quality=2/3`）返回腾讯音乐 QMC2 加密 `.mgg` 流（携带 `ekey`）。声明了 `playback.decryption.enabled: true` 的客户端会在本机解密并重新封装为标准 MP3 / OGG / FLAC，再播放或离线保存；未声明解密的旧客户端仍按 `rules.stream.rejectIfNonEmpty: ["ekey"]` 直接拦截。
+> - 解密输出格式由解密后的音频头（`OggS` / `fLaC` / `ftyp` / `ID3` / `0xFF`）自动识别，不依赖输入扩展名。
+
+### 2.4.1 `playback.decryption`（QMC2 加密流）
+
+```json
+"decryption": {
+  "enabled": true,
+  "ekeyField": "ekey",
+  "encryptedExtensions": ["mgg", "mflac", "mmp4"],
+  "outputFormat": "auto"
+}
+```
+
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `enabled` | `bool` | 客户端是否应在本机解密 `ekey` 非空的加密流；`false` 时保持旧行为（拒绝加密流） |
+| `ekeyField` | `string` | 从 `rules.stream` 响应 `dataPath` 中读取 ekey 的字段名，默认 `"ekey"` |
+| `encryptedExtensions` | `Array<string>` | 视为加密流的 URL 扩展名（不带点），默认 `["mgg","mflac","mmp4"]`，用于 URL 扩展名强判定 |
+| `outputFormat` | `string` | 目前为 `"auto"`：解密后按音频头自动选择 `.mp3` / `.ogg` / `.flac` / `.m4a` |
+
+> **判定规则**：`ekey` 非空且（URL 扩展名命中 `encryptedExtensions`，或所选音质 `requiresDecryption: true` 且 URL 不是普通音频扩展名）时，客户端走解密；否则按普通直链播放。这样即使 `quality=1` 的接口回包附带冗余 `ekey`，也不会误解密未加密的 M4A。
+>
+> **解密链路**：Base64 →（可选 `QQMusic EncV2,Key:` 双层 TC-TEA）→ 8 字节头 + TC-TEA 主体 → QMC2 key（≤300 字节走 Map-XOR，>300 字节走分段 RC4）→ 按绝对偏移流式解密 → 识别标准音频头 → 若存在 `musicex` 或 `QTag` 元数据尾则剥离。
 
 ### 2.4 `rules`（声明式 JSON 解析规则）
 
