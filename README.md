@@ -1,6 +1,6 @@
 # EchoShelf Sources · 官方音源订阅仓库
 
-[EchoShelf](https://github.com/MIKUKANO/echo-shelf) 的 Mihon 风格独立音源订阅仓库。音源清单与 App 本体完全解耦，App 通过订阅索引文件动态拉取与更新可用音源。
+[EchoShelf](https://github.com/MIKUKANO/echo-shelf) 的独立音源订阅仓库。音源清单与 App 本体完全解耦，App 通过订阅索引文件动态拉取与更新可用音源。
 
 ## 订阅地址
 
