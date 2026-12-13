@@ -6,13 +6,13 @@
     {
       "id": "librivox",
       "name": "LibriVox 公开有声书",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "lang": "en",
       "type": "api_json",
       "baseUrl": "https://librivox.org/api/feed/audiobooks",
       "description": "由志愿者朗读的公版领域免费有声书库（LibriVox 官方公开 API）。",
       "author": "EchoShelf",
-      "iconUrl": "",
+      "iconUrl": "https://librivox.org/images/librivox-logo.png",
       "nsfw": false,
       "auth": {
         "mode": "none",
@@ -26,13 +26,13 @@
     {
       "id": "lrts",
       "name": "懒人听书",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "lang": "zh",
       "type": "api_json",
       "baseUrl": "https://m.lrts.me/ajax",
       "description": "懒人听书 M 站官方 JSON 接口源，支持热播榜单、搜索、书籍详情、分页章节与 VIP 完整 M4A 直链在线播放及离线缓存（需使用本人登录 Cookie，严格遵循账号已有权限）。",
       "author": "EchoShelf",
-      "iconUrl": "",
+      "iconUrl": "https://assets.lrts.me/fed-lrts-wap/img/logo_round.6220c41.png",
       "nsfw": false,
       "headers": {
         "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
@@ -193,8 +193,8 @@
             "description": "desc",
             "totalChapters": "sections",
             "tags": "fatherTypeName,type",
-            "openingDurationSec": "openingDuration",
-            "endingDurationSec": "endingDuration"
+            "openingDurationMs": "openingDuration",
+            "endingDurationMs": "endingDuration"
           }
         },
         "chapters": {

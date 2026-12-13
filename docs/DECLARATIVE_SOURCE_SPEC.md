@@ -107,4 +107,6 @@
 2. **章节分页拉取**：`getChapters(bookId)` 应从 `page = 1` 开始按 `pageSize = 50` 循环请求，直到拉够 `sections` 总集数或返回列表为空（注意控制单次合并，避免书籍 2000+ 集时触发频繁请求）。
 3. **章节 `section` 参数传递**：`getBookMenu` 返回每章的 `section`（1-based），建议存入 `AudioChapter.index = section - 1`（与现有 `AudioChapter` 约定一致）；调用 `stream` 规则时以 `{section} = chapter.index + 1`、`{chapterId} = chapter.id`、`{bookId} = chapter.bookId`、`{quality}`（默认取 `playback.defaultQuality` 对应的 `paramValue`）渲染路径即可（已实测 `getListenPath` 不传 `trackId` 也可稳定返回完整 VIP `.m4a` 直链）。
 4. **VIP 音质锁定与加密兜底**：当前已实测唯一无加密 VIP 档位为 `standard`（`paramValue: "1"`，48 kbps `.m4a`，`ekey: ""`），而 `quality=2/3` 会返回带 704 字符 `ekey` 的 TME 加密 `.mgg`；规范支持声明多档位以便未来或其它音源按音质/格式选择，同时通过 `rejectIfNonEmpty: ["ekey"]` 兜底拦截加密流。
-5. **与 `DownloadManager` 协作**：`DownloadManager._inferExtension(uri.path)` 已内置支持 `.m4a`，且每次下载前都会实时调用 `provider.resolveStream(chapter)`，天然兼容 24 小时过期的 `vkey` 签名直链与 `maxConcurrency: 1` 队列模型。
+5. **片头/片尾跳过时长单位注意**：`rules.detail.fields` 中已修正为 `openingDurationMs` / `endingDurationMs`（懒人听书服务端返回毫秒值，例如 `12000` = 12 秒、`21000` = 21 秒，`1` 为占位值），客户端映射到 `Audiobook.defaultSkipIntroSec` / `defaultSkipOutroSec` 时须执行 `ms ~/ 1000`（小于 1000 ms 视为 0 秒）。
+6. **音源图标渲染（`iconUrl`）**：客户端在「音源订阅」列表项与「发现」页源切换芯片处优先加载 `manifest.iconUrl`（圆角/圆形裁剪），当 `iconUrl` 为空或网络失败时回退默认音源图标。
+7. **与 `DownloadManager` 协作**：`DownloadManager._inferExtension(uri.path)` 已内置支持 `.m4a`，且每次下载前都会实时调用 `provider.resolveStream(chapter)`，天然兼容 24 小时过期的 `vkey` 签名直链与 `maxConcurrency: 1` 队列模型。

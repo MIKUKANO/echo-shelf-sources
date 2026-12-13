@@ -137,6 +137,15 @@ def run_test(
     print(f"=== Testing source: {manifest['name']} ({source_id}) ===")
     print(f"Auth cookie provided: {'yes' if cookie else 'no (unauthenticated checks only)'}")
 
+    icon_url = (manifest.get("iconUrl") or "").strip()
+    if icon_url:
+        icon_req = urllib.request.Request(icon_url, headers={"User-Agent": "Mozilla/5.0"}, method="GET")
+        with urllib.request.urlopen(icon_req, timeout=15) as icon_resp:
+            ct = icon_resp.headers.get("Content-Type", "")
+            if icon_resp.status != 200 or not ct.lower().startswith("image/"):
+                raise RuntimeError(f"iconUrl check failed: status={icon_resp.status}, Content-Type={ct!r}")
+            print(f"[0/4] iconUrl OK: HTTP {icon_resp.status} ({ct})")
+
     # 1. Latest / browse
     latest_rule = rules["latest"]
     latest_url = _render_url(base_url, latest_rule["path"], {"page": 1})
@@ -166,10 +175,16 @@ def run_test(
     detail = _map_fields(detail_raw, detail_rule.get("fields") or {})
     if not detail.get("id") or not detail.get("title"):
         raise RuntimeError(f"detail missing id/title for bookId={target_book_id}")
+    if "openingDurationMs" in detail or "endingDurationMs" in detail:
+        open_sec = int(detail.get("openingDurationMs") or 0) // 1000
+        end_sec = int(detail.get("endingDurationMs") or 0) // 1000
+    else:
+        open_sec = int(detail.get("openingDurationSec") or 0)
+        end_sec = int(detail.get("endingDurationSec") or 0)
     print(
         f"\n[2/4] detail OK: id={detail.get('id')} | title={detail.get('title')} | "
         f"chapters={detail.get('totalChapters')} | tags={detail.get('tags')} | "
-        f"skip=({detail.get('openingDurationSec')}s/{detail.get('endingDurationSec')}s)"
+        f"skip=({open_sec}s/{end_sec}s)"
     )
 
     # 3. Chapters (page 1)
