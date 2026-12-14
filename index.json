@@ -26,12 +26,12 @@
     {
       "id": "lrts",
       "name": "懒人听书",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "lang": "zh",
       "type": "api_json",
       "baseUrl": "https://m.lrts.me/ajax",
-      "description": "懒人听书 M 站官方 JSON 接口源，支持热播榜单、搜索、书籍详情、分页章节与 VIP 音频在线播放及离线缓存；高品质/超高品质的 QMC2 加密流（.mgg）会在本机解密为标准 MP3/OGG/FLAC 后保存（需使用本人登录 Cookie，严格遵循账号已有权限）。",
-      "author": "EchoShelf",
+      "description": "热播榜、新书榜、热搜榜、新书热播，支持多档音质和离线收听。",
+      "author": "听屿",
       "iconUrl": "https://assets.lrts.me/fed-lrts-wap/img/logo_round.6220c41.png",
       "nsfw": false,
       "headers": {
@@ -42,7 +42,6 @@
       "auth": {
         "mode": "web_login",
         "loginUrl": "https://m.lrts.me/login",
-        "loginUserAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
         "checkEndpoint": "/getUserInfo",
         "cookieHeader": "Cookie",
         "expiredStatuses": [
@@ -56,6 +55,7 @@
           "phone_sms",
           "password",
           "weibo",
+          "wechat",
           "xiaomi"
         ],
         "logoutEndpoint": "/logout",
@@ -68,6 +68,8 @@
         "webView": {
           "allowExternalSchemes": [
             "mqqapi://",
+            "mqq://",
+            "mqqopensdkapi://",
             "wtloginmqq2://",
             "tim://",
             "sinaweibo://"
@@ -92,7 +94,7 @@
             "label": "登录 Cookie",
             "secret": true,
             "required": true,
-            "placeholder": "在 m.lrts.me 完成登录（支持 QQ / 手机号）后由内置网页自动捕获或手动粘贴 Cookie"
+            "placeholder": "登录 Cookie"
           }
         ]
       },
@@ -113,7 +115,7 @@
         "qualities": [
           {
             "id": "standard",
-            "label": "标准音质 (48kbps M4A · 无加密直链/可离线保存)",
+            "label": "低",
             "paramValue": "1",
             "format": "m4a",
             "bitrateKbps": 48,
@@ -122,7 +124,7 @@
           },
           {
             "id": "high",
-            "label": "高品质 (≈128kbps · QMC2 加密流，解密后为标准格式)",
+            "label": "中",
             "paramValue": "2",
             "format": "mgg",
             "bitrateKbps": 128,
@@ -131,7 +133,7 @@
           },
           {
             "id": "super",
-            "label": "超高品质 (≈320kbps · QMC2 加密流，解密后为标准格式)",
+            "label": "高",
             "paramValue": "3",
             "format": "mgg",
             "bitrateKbps": 320,
@@ -155,6 +157,7 @@
       },
       "endpoints": {
         "latest": "/getBookRank?rankId=75&rangeType=0&pageSize=30",
+        "rankFresh": "/getBookRank?rankId=75&rangeType=1&filterType=1&pageSize=30",
         "rankNew": "/getBookRank?rankId=738&rangeType=0&pageSize=30",
         "rankHotSearch": "/getBookRank?rankId=77&rangeType=0&pageSize=30",
         "search": "/searchBook?keyWord={query}&pageSize=40&pageNum={page}",
