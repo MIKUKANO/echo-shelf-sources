@@ -6,6 +6,9 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import os
+import tempfile
+from urllib.parse import urlsplit
 import sys
 from pathlib import Path
 from typing import Any
@@ -16,9 +19,8 @@ INDEX_PATH = ROOT / "index.json"
 INDEX_MIN_PATH = ROOT / "index.min.json"
 
 REQUIRED_FIELDS = ("id", "name", "version", "lang", "type", "description")
-VALID_TYPES = {"api_json", "rss", "opds", "webdav"}
+VALID_TYPES = {"api_json", "rss"}
 VALID_AUTH_MODES = {"none", "header", "cookie", "basic", "web_login"}
-VALID_RULE_ACTIONS = ("latest", "search", "detail", "chapters", "stream", "collection", "recent")
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
@@ -40,6 +42,93 @@ def _validate_str_list(value: Any, field_name: str, file_path: Path) -> None:
         raise ValueError(f"{file_path}: '{field_name}' must be a list of strings")
 
 
+def _validate_action(action: Any, where: str, allowed: set[str]) -> None:
+    if not isinstance(action, dict):
+        raise ValueError(f"{where}: expected an action object")
+    path = action.get("path", "")
+    if not isinstance(path, str) or not path.startswith("/") or path.startswith("//") or "\\" in path:
+        raise ValueError(f"{where}.path: expected a relative path starting with a single /")
+    rest = re.sub(r"\{([A-Za-z]+)\}", lambda match: "" if match[1] in allowed else match[0], path)
+    if "{" in rest or "}" in rest:
+        raise ValueError(f"{where}.path: unsupported placeholder, allowed {sorted(allowed)}")
+    if action.get("method", "GET") not in ("GET", "POST"):
+        raise ValueError(f"{where}.method: expected GET or POST")
+    if not isinstance(action.get("requiresAuth", False), bool):
+        raise ValueError(f"{where}.requiresAuth: expected boolean")
+    for key in ("pageSize", "maxPageSize"):
+        if key in action:
+            _validate_positive_int(action[key], key, Path(where))
+    for key in ("itemsPath", "dataPath", "totalPath"):
+        if key in action and not isinstance(action[key], str):
+            raise ValueError(f"{where}.{key}: expected string")
+    _validate_str_map(action.get("fields", {}), "fields", Path(where))
+    _validate_str_list(action.get("rejectIfNonEmpty", []), "rejectIfNonEmpty", Path(where))
+
+
+def _validate_feeds(rules: dict, group: str, file_path: Path) -> None:
+    feeds = rules.get(group, [])
+    if not isinstance(feeds, list):
+        raise ValueError(f"{file_path}: rules.{group} must be an array")
+    chart = group == "rankings"
+    seen = set()
+    for i, feed in enumerate(feeds):
+        where = f"{file_path}: rules.{group}[{i}]"
+        if not isinstance(feed, dict):
+            raise ValueError(f"{where}: expected object")
+        allowed = {"id", "title", "action"} | ({"periods", "defaultPeriod"} if chart else {"query"})
+        if set(feed) - allowed:
+            raise ValueError(f"{where}: unknown keys {sorted(set(feed) - allowed)}")
+        for key in ("id", "title"):
+            value = feed.get(key)
+            if not isinstance(value, str) or not value.strip() or value != value.strip():
+                raise ValueError(f"{where}.{key}: expected nonempty trimmed string")
+        if feed["id"] in seen:
+            raise ValueError(f"{where}: duplicate id {feed['id']}")
+        seen.add(feed["id"])
+        if "query" in feed:
+            if ("action" in feed or not rules.get("search") or
+                    not isinstance(feed["query"], str) or not feed["query"].strip()):
+                raise ValueError(f"{where}: query needs rules.search and excludes action")
+            continue
+        action = feed.get("action")
+        _validate_action(action, where + ".action", {"id", "page", "offset", "pageSize", "period"})
+        if not action.get("itemsPath", "").strip():
+            raise ValueError(f"{where}.action.itemsPath: missing book list")
+        if "{period}" in action["path"]:
+            periods = feed.get("periods")
+            if not chart or not isinstance(periods, dict) or not periods:
+                raise ValueError(f"{where}: expected chart periods")
+            _validate_str_map(periods, "periods", Path(where))
+            if any(not key.strip() or not label.strip() for key, label in periods.items()):
+                raise ValueError(f"{where}: empty period key or label")
+            if "defaultPeriod" in feed and (not isinstance(feed["defaultPeriod"], str)
+                                           or feed["defaultPeriod"] not in periods):
+                raise ValueError(f"{where}: invalid defaultPeriod")
+        elif "periods" in feed or "defaultPeriod" in feed:
+            raise ValueError(f"{where}: period parameters need {{period}} in the action path")
+
+
+def _validate_rules(rules: Any, file_path: Path) -> None:
+    if not isinstance(rules, dict):
+        raise ValueError(f"{file_path}: api_json requires rules")
+    if not isinstance(rules.get("showLatest", True), bool):
+        raise ValueError(f"{file_path}: rules.showLatest must be boolean")
+    if not any(rules.get(key) for key in ("latest", "search", "categories", "rankings")):
+        raise ValueError(f"{file_path}: missing discovery rules")
+    paging = {"page", "pageSize", "offset"}
+    for name, allowed in {
+        "latest": paging, "search": paging | {"query"}, "detail": {"bookId"},
+        "chapters": paging | {"bookId"}, "stream": {"bookId", "chapterId", "section", "quality"},
+        "collection": set(), "recent": set(),
+    }.items():
+        if name in rules:
+            _validate_action(rules[name], f"{file_path}: rules.{name}", allowed)
+            if name in ("latest", "search", "chapters") and not rules[name].get("itemsPath", "").strip():
+                raise ValueError(f"{file_path}: rules.{name}.itemsPath is required")
+    for group in ("categories", "rankings"):
+        _validate_feeds(rules, group, file_path)
+
+
 def validate_manifest(data: Any, dir_name: str, file_path: Path) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError(f"{file_path}: manifest must be a JSON object")
@@ -50,7 +139,7 @@ def validate_manifest(data: Any, dir_name: str, file_path: Path) -> dict[str, An
             raise ValueError(f"{file_path}: missing or empty required field '{field}'")
 
     source_id = data["id"]
-    if not ID_PATTERN.match(source_id):
+    if source_id == "local-audio" or not ID_PATTERN.fullmatch(source_id):
         raise ValueError(f"{file_path}: invalid id '{source_id}' (must match ^[a-z0-9][a-z0-9-]*$)")
     if source_id != dir_name:
         raise ValueError(f"{file_path}: id '{source_id}' must match directory name '{dir_name}'")
@@ -131,6 +220,8 @@ def validate_manifest(data: Any, dir_name: str, file_path: Path) -> dict[str, An
                         raise ValueError(
                             f"{file_path}: playback.qualities[{idx}].{req_k} must be a non-empty string"
                         )
+                if q["id"] in quality_ids:
+                    raise ValueError(f"{file_path}: duplicate quality id")
                 quality_ids.add(q["id"])
                 if "bitrateKbps" in q and q["bitrateKbps"] is not None:
                     _validate_positive_int(
@@ -169,27 +260,24 @@ def validate_manifest(data: Any, dir_name: str, file_path: Path) -> dict[str, An
                     file_path,
                 )
 
-    rules = data.get("rules")
-    if rules is not None:
-        if not isinstance(rules, dict):
-            raise ValueError(f"{file_path}: 'rules' must be an object")
-        for action_name in VALID_RULE_ACTIONS:
-            action = rules.get(action_name)
-            if action is None:
-                continue
-            if not isinstance(action, dict):
-                raise ValueError(f"{file_path}: 'rules.{action_name}' must be an object")
-            path_val = action.get("path")
-            if not isinstance(path_val, str) or not path_val.strip():
-                raise ValueError(f"{file_path}: 'rules.{action_name}.path' must be a non-empty string")
-            if "fields" in action and action["fields"] is not None:
-                _validate_str_map(action["fields"], f"rules.{action_name}.fields", file_path)
-            if "rejectIfNonEmpty" in action and action["rejectIfNonEmpty"] is not None:
-                rejects = action["rejectIfNonEmpty"]
-                if not isinstance(rejects, list) or not all(isinstance(x, str) for x in rejects):
-                    raise ValueError(
-                        f"{file_path}: 'rules.{action_name}.rejectIfNonEmpty' must be a list of strings"
-                    )
+    if playback and not isinstance(playback.get("strictAudio", False), bool):
+        raise ValueError(f"{file_path}: playback.strictAudio must be boolean")
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", data["version"]):
+        raise ValueError(f"{file_path}: use a numeric major.minor.patch version")
+    if source_type == "api_json":
+        base = urlsplit(data.get("baseUrl", ""))
+        if base.scheme != "https" or not base.hostname or base.username is not None or base.query or base.fragment:
+            raise ValueError(f"{file_path}: expected HTTPS baseUrl without user info, query or fragment")
+        _validate_rules(data.get("rules"), file_path)
+        if auth and auth.get("mode") == "web_login":
+            login = urlsplit(auth.get("loginUrl", ""))
+            if (login.scheme, login.netloc) != (base.scheme, base.netloc):
+                raise ValueError(f"{file_path}: loginUrl must share the API origin")
+        for key in ("checkEndpoint", "logoutEndpoint"):
+            if auth and auth.get(key):
+                _validate_action({"path": auth[key]}, f"{file_path}: auth.{key}", set())
+    elif not any(field["key"] == "feedUrl" for field in (auth or {}).get("fields", [])):
+        raise ValueError(f"{file_path}: rss requires a feedUrl field")
 
     return data
 
@@ -216,7 +304,7 @@ def build_payload() -> dict[str, Any]:
 
     return {
         "schemaVersion": 1,
-        "repoName": "EchoShelf 官方音源仓库",
+        "repoName": "听屿社区音源",
         "repoUrl": "https://github.com/MIKUKANO/echo-shelf-sources",
         "sources": manifests,
     }
@@ -248,8 +336,10 @@ def main() -> int:
         print(f"OK: validated {len(payload['sources'])} source(s) and verified index files.")
         return 0
 
-    INDEX_PATH.write_text(pretty_text, encoding="utf-8", newline="\n")
-    INDEX_MIN_PATH.write_text(min_text, encoding="utf-8", newline="\n")
+    for path, text in [(INDEX_PATH, pretty_text), (INDEX_MIN_PATH, min_text)]:
+        with tempfile.NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", newline="\n", delete=False) as f:
+            f.write(text)
+        os.replace(f.name, path)
     print(f"Generated index.json and index.min.json with {len(payload['sources'])} source(s).")
     return 0
 

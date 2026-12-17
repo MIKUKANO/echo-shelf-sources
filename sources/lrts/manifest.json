@@ -1,7 +1,7 @@
 {
   "id": "lrts",
   "name": "懒人听书",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "lang": "zh",
   "type": "api_json",
   "baseUrl": "https://m.lrts.me/ajax",
@@ -19,8 +19,20 @@
     "loginUrl": "https://m.lrts.me/login",
     "checkEndpoint": "/getUserInfo",
     "cookieHeader": "Cookie",
-    "expiredStatuses": [481, 482, 485, 10003],
-    "methods": ["qq", "phone_sms", "password", "weibo", "wechat", "xiaomi"],
+    "expiredStatuses": [
+      481,
+      482,
+      485,
+      10003
+    ],
+    "methods": [
+      "qq",
+      "phone_sms",
+      "password",
+      "weibo",
+      "wechat",
+      "xiaomi"
+    ],
     "logoutEndpoint": "/logout",
     "userInfoFields": {
       "userId": "data.userId",
@@ -29,10 +41,27 @@
       "feeType": "data.feeType"
     },
     "webView": {
-      "allowExternalSchemes": ["mqqapi://", "mqq://", "mqqopensdkapi://", "wtloginmqq2://", "tim://", "sinaweibo://"],
-      "cookieDomains": ["https://m.lrts.me", "https://lrts.me"],
-      "successUrlPatterns": ["/account/", "/user", "lanrentingshu.com"],
-      "interceptRedirectHosts": ["www.lanrentingshu.com", "lanrentingshu.com"]
+      "allowExternalSchemes": [
+        "mqqapi://",
+        "mqq://",
+        "mqqopensdkapi://",
+        "wtloginmqq2://",
+        "tim://",
+        "sinaweibo://"
+      ],
+      "cookieDomains": [
+        "https://m.lrts.me",
+        "https://lrts.me"
+      ],
+      "successUrlPatterns": [
+        "/account/",
+        "/user",
+        "lanrentingshu.com"
+      ],
+      "interceptRedirectHosts": [
+        "www.lanrentingshu.com",
+        "lanrentingshu.com"
+      ]
     },
     "fields": [
       {
@@ -90,12 +119,17 @@
     "decryption": {
       "enabled": true,
       "ekeyField": "ekey",
-      "encryptedExtensions": ["mgg", "mflac", "mmp4"],
+      "encryptedExtensions": [
+        "mgg",
+        "mflac",
+        "mmp4"
+      ],
       "outputFormat": "auto"
     },
     "streamHeaders": {
       "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
-    }
+    },
+    "strictAudio": true
   },
   "endpoints": {
     "latest": "/getBookRank?rankId=75&rangeType=0&pageSize=30",
@@ -113,7 +147,10 @@
   "rules": {
     "responseFormat": "json",
     "statusField": "status",
-    "successValues": [0, "0"],
+    "successValues": [
+      0,
+      "0"
+    ],
     "messageField": "msg",
     "latest": {
       "method": "GET",
@@ -198,7 +235,9 @@
         "ekey": "ekey",
         "expiredMs": "expiredTime"
       },
-      "rejectIfNonEmpty": ["ekey"]
+      "rejectIfNonEmpty": [
+        "ekey"
+      ]
     },
     "collection": {
       "method": "GET",
@@ -229,6 +268,189 @@
         "lastSection": "listpos",
         "lastPositionSec": "playpos"
       }
-    }
+    },
+    "showLatest": false,
+    "categories": [
+      {
+        "id": "fantasy",
+        "title": "玄幻",
+        "query": "玄幻"
+      },
+      {
+        "id": "mystery",
+        "title": "悬疑",
+        "query": "悬疑"
+      },
+      {
+        "id": "urban",
+        "title": "都市",
+        "query": "都市"
+      },
+      {
+        "id": "romance",
+        "title": "言情",
+        "query": "言情"
+      },
+      {
+        "id": "history",
+        "title": "历史",
+        "query": "历史"
+      },
+      {
+        "id": "cultivation",
+        "title": "仙侠",
+        "query": "仙侠"
+      },
+      {
+        "id": "scifi",
+        "title": "科幻",
+        "query": "科幻"
+      },
+      {
+        "id": "wuxia",
+        "title": "武侠",
+        "query": "武侠"
+      },
+      {
+        "id": "military",
+        "title": "军事",
+        "query": "军事"
+      },
+      {
+        "id": "literature",
+        "title": "文学",
+        "query": "文学"
+      },
+      {
+        "id": "storytelling",
+        "title": "评书",
+        "query": "评书"
+      },
+      {
+        "id": "comedy",
+        "title": "相声",
+        "query": "相声"
+      },
+      {
+        "id": "kids",
+        "title": "儿童",
+        "query": "儿童"
+      },
+      {
+        "id": "finance",
+        "title": "财经",
+        "query": "财经"
+      },
+      {
+        "id": "culture",
+        "title": "人文",
+        "query": "人文"
+      },
+      {
+        "id": "biography",
+        "title": "传记",
+        "query": "传记"
+      }
+    ],
+    "rankings": [
+      {
+        "id": "hot",
+        "title": "热播榜",
+        "periods": {
+          "1": "周榜",
+          "2": "月榜",
+          "3": "总榜"
+        },
+        "defaultPeriod": "3",
+        "action": {
+          "method": "GET",
+          "path": "/getBookRank?rankId=75&rangeType={period}&pageSize=30",
+          "requiresAuth": false,
+          "itemsPath": "list",
+          "fields": {
+            "id": "entityId",
+            "title": "name",
+            "author": "author",
+            "narrator": "announcer",
+            "coverUrl": "cover",
+            "description": "desc",
+            "totalChapters": "sections",
+            "tags": "rankingInfo"
+          }
+        }
+      },
+      {
+        "id": "new",
+        "title": "新书榜",
+        "action": {
+          "method": "GET",
+          "path": "/getBookRank?rankId=738&rangeType=3&pageSize=30",
+          "requiresAuth": false,
+          "itemsPath": "list",
+          "fields": {
+            "id": "entityId",
+            "title": "name",
+            "author": "author",
+            "narrator": "announcer",
+            "coverUrl": "cover",
+            "description": "desc",
+            "totalChapters": "sections",
+            "tags": "rankingInfo"
+          }
+        }
+      },
+      {
+        "id": "search",
+        "title": "热搜榜",
+        "periods": {
+          "1": "周榜",
+          "2": "月榜",
+          "3": "总榜"
+        },
+        "defaultPeriod": "3",
+        "action": {
+          "method": "GET",
+          "path": "/getBookRank?rankId=77&rangeType={period}&pageSize=30",
+          "requiresAuth": false,
+          "itemsPath": "list",
+          "fields": {
+            "id": "entityId",
+            "title": "name",
+            "author": "author",
+            "narrator": "announcer",
+            "coverUrl": "cover",
+            "description": "desc",
+            "totalChapters": "sections",
+            "tags": "rankingInfo"
+          }
+        }
+      },
+      {
+        "id": "fresh",
+        "title": "新书热播",
+        "periods": {
+          "1": "周榜",
+          "2": "月榜",
+          "3": "总榜"
+        },
+        "defaultPeriod": "3",
+        "action": {
+          "method": "GET",
+          "path": "/getBookRank?rankId=75&rangeType={period}&filterType=1&pageSize=30",
+          "requiresAuth": false,
+          "itemsPath": "list",
+          "fields": {
+            "id": "entityId",
+            "title": "name",
+            "author": "author",
+            "narrator": "announcer",
+            "coverUrl": "cover",
+            "description": "desc",
+            "totalChapters": "sections",
+            "tags": "rankingInfo"
+          }
+        }
+      }
+    ]
   }
 }

@@ -55,7 +55,13 @@ def _extract_field(item: Any, expr: str) -> Any:
 
 
 def _map_fields(item: Any, field_map: dict[str, str]) -> dict[str, Any]:
-    return {k: _extract_field(item, expr) for k, expr in field_map.items()}
+    fields = {"id": "id", "title": "title", **field_map}
+    return {k: _extract_field(item, expr) for k, expr in fields.items()}
+
+
+def _first_page(action: dict[str, Any]) -> dict[str, int]:
+    size = min(action.get("pageSize", 20), action.get("maxPageSize", 50))
+    return {"page": 1, "pageSize": size, "offset": 0}
 
 
 def _render_url(base_url: str, path_tpl: str, params: dict[str, Any]) -> str:
@@ -148,7 +154,7 @@ def run_test(
 
     # 1. Latest / browse
     latest_rule = rules["latest"]
-    latest_url = _render_url(base_url, latest_rule["path"], {"page": 1})
+    latest_url = _render_url(base_url, latest_rule["path"], _first_page(latest_rule))
     latest_json = _http_get_json(latest_url, headers)
     _check_response_status(latest_json, rules, "latest")
     latest_items = _get_by_dot_path(latest_json, latest_rule.get("itemsPath", "")) or []
@@ -189,7 +195,7 @@ def run_test(
 
     # 3. Chapters (page 1)
     chap_rule = rules["chapters"]
-    chap_url = _render_url(base_url, chap_rule["path"], {"bookId": target_book_id, "page": 1})
+    chap_url = _render_url(base_url, chap_rule["path"], {"bookId": target_book_id, **_first_page(chap_rule)})
     chap_json = _http_get_json(chap_url, headers)
     _check_response_status(chap_json, rules, "chapters")
     chap_items = _get_by_dot_path(chap_json, chap_rule.get("itemsPath", "")) or []
@@ -222,7 +228,7 @@ def run_test(
 
     search_rule = rules.get("search")
     if search_rule:
-        search_url = _render_url(base_url, search_rule["path"], {"query": query, "page": 1})
+        search_url = _render_url(base_url, search_rule["path"], {"query": query, **_first_page(search_rule)})
         search_json = _http_get_json(search_url, headers)
         _check_response_status(search_json, rules, "search")
         search_items = _get_by_dot_path(search_json, search_rule.get("itemsPath", "")) or []

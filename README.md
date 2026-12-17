@@ -1,46 +1,38 @@
-# EchoShelf Sources · 官方音源订阅仓库
+# 听屿 · 社区音源
 
-[EchoShelf](https://github.com/MIKUKANO/echo-shelf) 的独立音源订阅仓库。音源清单与 App 本体完全解耦，App 通过订阅索引文件动态拉取与更新可用音源。
+这里维护听屿可以读取的 JSON 清单与订阅索引。播放器独立分发，用户自行决定订阅哪些仓库、安装哪些音源。
 
-## 订阅地址
+## 订阅
 
-在 EchoShelf App 的「音源 -> 添加源仓库」中填写以下地址：
+在客户端打开「音源 → 添加仓库」，粘贴下方索引地址，点「添加并同步」。安装后从「发现」选择音源。已安装的音源需要单独点「更新」。
 
 ```text
 https://raw.githubusercontent.com/MIKUKANO/echo-shelf-sources/main/index.min.json
 ```
 
-## 目录结构
+该地址读取主分支的索引。请先将听屿升级至 v0.8.5 或更高版本，再刷新仓库并更新音源。
 
-```text
-echo-shelf-sources/
-├── .github/workflows/build-index.yml  # CI 校验清单并验证 index.json / index.min.json 同步
-├── docs/DECLARATIVE_SOURCE_SPEC.md    # 声明式 JSON 音源规范与客户端对接指南
-├── schema/source-manifest.schema.json # 音源清单 JSON Schema
-├── scripts/
-│   ├── build_index.py                 # 索引生成与校验脚本（支持 --check）
-│   └── test_source.py                 # 本地真实接口联调自测脚本
-├── sources/
-│   ├── librivox/manifest.json         # LibriVox 公开领域有声书示例源
-│   ├── lrts/manifest.json             # 懒人听书 M 站声明式音源（支持登录态与 VIP M4A 直链）
-│   └── podcast-rss/manifest.json      # 通用 RSS 播客订阅示例源
-├── index.json                         # 可读格式索引
-└── index.min.json                     # 客户端实际订阅拉取的压缩索引
+| 清单 | 适合参考的功能 |
+| --- | --- |
+| [公版有声书](sources/librivox/manifest.json) | 公开 JSON、偏移分页、作者数组、章节直链 |
+| [RSS 播客](sources/podcast-rss/manifest.json) | 用户填写订阅地址、标准 RSS 解析 |
+| [懒人听书](sources/lrts/manifest.json) | 分类、周期榜单、登录、章节分页、多音质 |
+
+懒人听书 1.4.0 提供 16 个题材关键词与 4 个榜单。关键词复用搜索接口，需要按站点要求登录。公版有声书 1.1.0 使用声明式章节映射，旧版客户端可能无法解析直链。请配合支持新协议字段的客户端使用。
+
+## 新增音源
+
+1. 选择一个稳定、未占用的小写 ID，在 `sources/<id>/manifest.json` 创建清单。优先参考结构最接近的例子。
+2. 按[开发规范](docs/DECLARATIVE_SOURCE_SPEC.md)填写实际能力。只声明可用的栏目与接口，不在清单或测试数据里放账号、令牌和个人订阅地址。
+3. 更新已有清单时提高三段式数字版本号，保留音源、书籍、章节 ID。修改服务地址前先阅读迁移说明。
+4. 在本仓库根目录执行下面的命令，将清单和生成的两个索引一起提交。
+
+```sh
+python scripts/build_index.py
+python scripts/build_index.py --check
+python -m unittest discover -s scripts -p "test_build_index.py"
 ```
 
-## 新增、验证或修改音源
+使用 Python 3.12 即可完成离线检查。构建器校验路径、占位符、分类与榜单、周期、音质和版本。它不会访问内容站点。提交前还应在客户端确认搜索、书籍详情、首尾章节和播放，涉及鉴权时分别检查未登录和已登录状态。
 
-1. 在 `sources/<source-id>/manifest.json` 新增或修改清单文件，确保目录名与 `id` 一致。
-2. 运行索引构建与校验脚本：
-   ```bash
-   python3 scripts/build_index.py
-   python3 scripts/build_index.py --check
-   ```
-3. （可选）对声明式 JSON 源运行真实接口冒烟测试：
-   ```bash
-   # 免登录测试榜单、详情与章节接口
-   python3 scripts/test_source.py lrts
-   # 如需验证搜索与播放流，通过环境变量传入本人登录 Cookie（不落盘）
-   ECHO_SHELF_COOKIE="..." python3 scripts/test_source.py lrts --query 剑来
-   ```
-4. 提交 `sources/`、`docs/` 以及更新后的 `index.json`、`index.min.json`。
+[清单 Schema](schema/source-manifest.schema.json)可用于编辑器提示。[持续集成](.github/workflows/build-index.yml)会检查两个索引是否与清单同步，并运行离线规则测试。

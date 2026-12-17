@@ -19,3 +19,5 @@ jobs:
           python-version: '3.12'
       - name: Validate manifests and verify index sync
         run: python3 scripts/build_index.py --check
+      - name: Check the manifest contract offline
+        run: python3 -m unittest discover -s scripts -p 'test_build_index.py'
