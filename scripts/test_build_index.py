@@ -1,9 +1,11 @@
 """Offline checks for the public manifest contract."""
 
+import copy
 import unittest
 from pathlib import Path
 
 from build_index import build_payload, validate_manifest
+from test_source import _account_fields
 
 
 class ManifestTest(unittest.TestCase):
@@ -16,6 +18,38 @@ class ManifestTest(unittest.TestCase):
 
     def test_catalog(self):
         self.assertTrue(build_payload()["sources"])
+
+    def test_profile_mapping(self):
+        fields = {"userId": "id|data.id", "nickname": "name|data.name"}
+        for data in [{"id": 42, "name": "demo"}, {"data": {"id": 42, "name": "demo"}}]:
+            self.assertEqual(_account_fields(data, fields), {"userId": 42, "nickname": "demo"})
+        for uid in [None, -1, "0", False, []]:
+            with self.subTest(uid=uid), self.assertRaises(RuntimeError):
+                _account_fields({"id": uid}, fields)
+
+    def test_account_contract(self):
+        source = next(s for s in build_payload()["sources"] if s["id"] == "lrts")
+        bad_status = copy.deepcopy(source)
+        del bad_status["rules"]["successValues"]
+        with self.assertRaises(ValueError):
+            validate_manifest(bad_status, "lrts", Path("manifest.json"))
+        self.assertEqual(source["rules"]["progressSync"]["match"], {"entityType": 4, "isDelete": 0})
+        for section, changes in [
+            ("nativeLogin", {"path": "//other.example/login"}),
+            ("nativeLogin", {"captchaAppId": "invalid"}),
+            ("nativeLogin", {"privacyUrl": "https://other.example/privacy"}),
+            ("nativeLogin", {"password": "invalid"}),
+            ("nativeLogin", {"fields": {}}),
+            ("progressSync", {"path": "https://other.example/send"}),
+            ("progressSync", {"match": {"bookId": 9}}),
+            ("progressSync", {"match": {"entityType": True}}),
+            ("progressSync", {"fields": {}}),
+            ("recent", {"requiresAuth": False}),
+        ]:
+            data = copy.deepcopy(source)
+            data["auth" if section == "nativeLogin" else "rules"][section].update(changes)
+            with self.subTest(section=section, changes=changes), self.assertRaises(ValueError):
+                validate_manifest(data, "lrts", Path("manifest.json"))
 
     def test_valid(self):
         self.validate(

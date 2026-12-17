@@ -59,6 +59,16 @@ def _map_fields(item: Any, field_map: dict[str, str]) -> dict[str, Any]:
     return {k: _extract_field(item, expr) for k, expr in fields.items()}
 
 
+def _account_fields(payload: dict, fields: dict[str, str]) -> dict[str, Any]:
+    values = {key: _extract_field(payload, path) for key, path in fields.items()}
+    if "userId" in fields:
+        uid = values["userId"]
+        if (type(uid) not in (str, int) or str(uid).strip() == "null"
+                or (str(uid).strip().lstrip("-").isdigit() and int(uid) <= 0)):
+            raise RuntimeError("Missing user ID or guest session")
+    return {k: v for k, v in values.items() if v is not None}
+
+
 def _first_page(action: dict[str, Any]) -> dict[str, int]:
     size = min(action.get("pageSize", 20), action.get("maxPageSize", 50))
     return {"page": 1, "pageSize": size, "offset": 0}
@@ -220,11 +230,8 @@ def run_test(
     if check_ep:
         user_json = _http_get_json(_render_url(base_url, check_ep, {}), headers)
         _check_response_status(user_json, rules, "checkEndpoint")
-        u_data = user_json.get("data") or {}
-        print(
-            f"\n[4a] auth check OK: nickname={u_data.get('nickname')} | "
-            f"feeType={u_data.get('feeType')} | vipExpireTime={u_data.get('vipExpireTime')}"
-        )
+        profile = _account_fields(user_json, auth.get("userInfoFields") or {})
+        print(f"\n[4a] auth check OK: {len(profile)} profile fields present")
 
     search_rule = rules.get("search")
     if search_rule:

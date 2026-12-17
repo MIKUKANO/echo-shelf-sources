@@ -1,11 +1,11 @@
 {
   "id": "lrts",
   "name": "懒人听书",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "lang": "zh",
   "type": "api_json",
   "baseUrl": "https://m.lrts.me/ajax",
-  "description": "热播榜、新书榜、热搜榜、新书热播，支持多档音质和离线收听。",
+  "description": "账号密码与网页登录、会员资料、收听进度同步。支持分类榜单、多档音质和离线收听。",
   "author": "听屿",
   "iconUrl": "https://assets.lrts.me/fed-lrts-wap/img/logo_round.6220c41.png",
   "nsfw": false,
@@ -17,12 +17,26 @@
   "auth": {
     "mode": "web_login",
     "loginUrl": "https://m.lrts.me/login",
+    "nativeLogin": {
+      "format": "base64_json",
+      "path": "/logon",
+      "fields": {
+        "account": "account",
+        "password": "pwd",
+        "ticket": "swipeTicket",
+        "random": "randstr"
+      },
+      "captchaAppId": "2082591240",
+      "termsUrl": "https://m.lrts.me/h5/help/84",
+      "privacyUrl": "https://m.lrts.me/h5/help/privacy_android"
+    },
     "checkEndpoint": "/getUserInfo",
     "cookieHeader": "Cookie",
     "expiredStatuses": [
       481,
       482,
       485,
+      9999,
       10003
     ],
     "methods": [
@@ -35,10 +49,11 @@
     ],
     "logoutEndpoint": "/logout",
     "userInfoFields": {
-      "userId": "data.userId",
-      "nickname": "data.nickname",
-      "vipExpireMs": "data.vipExpireTime",
-      "feeType": "data.feeType"
+      "userId": "userId|data.userId",
+      "nickname": "nickname|nickName|data.nickname|data.nickName",
+      "avatarUrl": "cover|headImage|data.cover|data.headImage",
+      "vipExpireMs": "vipExpireTime|data.vipExpireTime",
+      "feeType": "feeType|data.feeType"
     },
     "webView": {
       "allowExternalSchemes": [
@@ -265,8 +280,25 @@
         "narrator": "announcer",
         "coverUrl": "cover",
         "totalChapters": "sum",
+        "chapterId": "sonId",
+        "updatedAt": "date|createTime",
         "lastSection": "listpos",
         "lastPositionSec": "playpos"
+      }
+    },
+    "progressSync": {
+      "path": "/addRecent",
+      "listField": "list",
+      "match": {"entityType": 4, "isDelete": 0},
+      "fields": {
+        "bookId": "bookId",
+        "chapterId": "sonId",
+        "section": "listpos",
+        "page": "pagenum",
+        "title": "name",
+        "positionSec": "playpos",
+        "updatedAt": "createTime",
+        "listenedSec": "playSeconds"
       }
     },
     "showLatest": false,

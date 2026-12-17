@@ -127,6 +127,57 @@ def _validate_rules(rules: Any, file_path: Path) -> None:
                 raise ValueError(f"{file_path}: rules.{name}.itemsPath is required")
     for group in ("categories", "rankings"):
         _validate_feeds(rules, group, file_path)
+    if "progressSync" in rules:
+        _validate_progress_sync(rules, file_path)
+
+
+def _validate_progress_sync(rules: dict, file_path: Path) -> None:
+    where = f"{file_path}: rules.progressSync"
+    recent = rules.get("recent", {})
+    if (recent.get("requiresAuth") is not True or recent.get("method", "GET") != "GET"
+            or not recent.get("itemsPath")
+            or not all(recent.get("fields", {}).get(k) for k in ("id", "lastSection", "lastPositionSec"))):
+        raise ValueError(f"{where}: needs authenticated recent records")
+    sync = rules["progressSync"]
+    if (not isinstance(sync, dict) or set(sync) != {"path", "listField", "match", "fields"}
+            or not isinstance(sync["path"], str)
+            or not re.fullmatch(r"/(?!/)[A-Za-z0-9_/-]+", sync["path"])):
+        raise ValueError(f"{where}: invalid progress endpoint")
+    fields, match = sync["fields"], sync["match"]
+    _validate_str_map(fields, "progressSync.fields", file_path)
+    required = {"bookId", "chapterId", "section", "page", "title", "positionSec", "updatedAt", "listenedSec"}
+    if (set(fields) != required or len(set(fields.values())) != len(required)
+            or not isinstance(match, dict) or set(fields.values()).intersection(match)
+            or any(type(v) is not int for v in match.values())
+            or not all(isinstance(k, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", k)
+                       for k in [*match, *fields.values(), sync["listField"]])):
+        raise ValueError(f"{where}: invalid field names, constants or overlaps")
+
+
+def _validate_native_login(auth: dict, base, file_path: Path) -> None:
+    config = auth["nativeLogin"]
+    where = f"{file_path}: auth.nativeLogin"
+    if (auth.get("mode") != "web_login" or not auth.get("checkEndpoint")
+            or not (auth.get("userInfoFields") or {}).get("userId")
+            or auth.get("cookieHeader", "Cookie") != "Cookie"):
+        raise ValueError(f"{where}: expected web fallback and verified cookie session")
+    if (not isinstance(config, dict) or config.get("format") != "base64_json"
+            or set(config) != {"format", "path", "captchaAppId", "fields", "privacyUrl", "termsUrl"}
+            or not isinstance(config["path"], str)
+            or not re.fullmatch(r"/(?!/)[A-Za-z0-9_/-]+", config["path"])
+            or not isinstance(config["captchaAppId"], str)
+            or not re.fullmatch(r"[0-9]{6,15}", config["captchaAppId"])):
+        raise ValueError(f"{where}: invalid native login configuration")
+    fields = config["fields"]
+    _validate_str_map(fields, "auth.nativeLogin.fields", file_path)
+    if (set(fields) != {"account", "password", "ticket", "random"}
+            or len(set(fields.values())) != 4
+            or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", value) for value in fields.values())):
+        raise ValueError(f"{where}: invalid field names")
+    for key in ("termsUrl", "privacyUrl"):
+        url = urlsplit(config[key] if isinstance(config[key], str) else "")
+        if (url.scheme, url.netloc) != (base.scheme, base.netloc):
+            raise ValueError(f"{where}: {key} must share the API origin")
 
 
 def validate_manifest(data: Any, dir_name: str, file_path: Path) -> dict[str, Any]:
@@ -269,6 +320,15 @@ def validate_manifest(data: Any, dir_name: str, file_path: Path) -> dict[str, An
         if base.scheme != "https" or not base.hostname or base.username is not None or base.query or base.fragment:
             raise ValueError(f"{file_path}: expected HTTPS baseUrl without user info, query or fragment")
         _validate_rules(data.get("rules"), file_path)
+        rules = data["rules"]
+        if "nativeLogin" in (auth or {}) or "progressSync" in rules:
+            if (not isinstance(rules.get("statusField"), str) or not rules["statusField"].strip()
+                    or not isinstance(rules.get("successValues"), list) or not rules["successValues"]
+                    or any(type(code) not in (int, str) or not str(code).strip()
+                           for code in rules["successValues"])):
+                raise ValueError(f"{file_path}: account requests require explicit success statuses")
+        if auth and "nativeLogin" in auth:
+            _validate_native_login(auth, base, file_path)
         if auth and auth.get("mode") == "web_login":
             login = urlsplit(auth.get("loginUrl", ""))
             if (login.scheme, login.netloc) != (base.scheme, base.netloc):
