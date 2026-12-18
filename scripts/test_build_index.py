@@ -1,10 +1,11 @@
 """Offline checks for the public manifest contract."""
 
 import copy
+import re
 import unittest
 from pathlib import Path
 
-from build_index import build_payload, validate_manifest
+from build_index import ROOT, build_payload, validate_manifest
 from test_source import _account_fields
 
 
@@ -17,7 +18,13 @@ class ManifestTest(unittest.TestCase):
         }, "demo", Path("manifest.json"))
 
     def test_catalog(self):
-        self.assertTrue(build_payload()["sources"])
+        self.assertEqual([source["id"] for source in build_payload()["sources"]], ["lrts"])
+
+    def test_subscription_link(self):
+        repo = build_payload()["repoUrl"].removeprefix("https://github.com/")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        links = re.findall(r"^```text\n(.*?)\n```$", readme, re.MULTILINE | re.DOTALL)
+        self.assertEqual(links, [f"https://raw.githubusercontent.com/{repo}/main/index.min.json"])
 
     def test_profile_mapping(self):
         fields = {"userId": "id|data.id", "nickname": "name|data.name"}

@@ -4,73 +4,6 @@
   "repoUrl": "https://github.com/MIKUKANO/echo-shelf-sources",
   "sources": [
     {
-      "id": "librivox",
-      "name": "LibriVox 公开有声书",
-      "version": "1.1.0",
-      "lang": "en",
-      "type": "api_json",
-      "baseUrl": "https://librivox.org/api/feed/audiobooks",
-      "description": "由志愿者朗读的公版领域免费有声书库（LibriVox 官方公开 API）。",
-      "author": "EchoShelf",
-      "iconUrl": "https://librivox.org/images/librivox-logo.png",
-      "nsfw": false,
-      "auth": {
-        "mode": "none",
-        "fields": []
-      },
-      "endpoints": {
-        "latest": "/?format=json&extended=1&limit=20",
-        "search": "/?format=json&extended=1&title=^{query}"
-      },
-      "rules": {
-        "latest": {
-          "path": "/?format=json&extended=1&limit={pageSize}&offset={offset}",
-          "itemsPath": "books",
-          "fields": {
-            "authors": "authors",
-            "authorFirst": "first_name",
-            "authorLast": "last_name",
-            "coverUrl": "coverart_jpg",
-            "tags": "language",
-            "chapterItems": "sections"
-          }
-        },
-        "search": {
-          "path": "/?format=json&extended=1&limit={pageSize}&offset={offset}&title=%5E{query}",
-          "itemsPath": "books",
-          "fields": {
-            "authors": "authors",
-            "authorFirst": "first_name",
-            "authorLast": "last_name",
-            "coverUrl": "coverart_jpg",
-            "tags": "language",
-            "chapterItems": "sections"
-          }
-        },
-        "detail": {
-          "path": "/?format=json&extended=1&id={bookId}",
-          "dataPath": "books.0",
-          "fields": {
-            "authors": "authors",
-            "authorFirst": "first_name",
-            "authorLast": "last_name",
-            "coverUrl": "coverart_jpg",
-            "tags": "language",
-            "chapterItems": "sections"
-          }
-        },
-        "chapters": {
-          "path": "/?format=json&extended=1&id={bookId}",
-          "itemsPath": "books.0.sections",
-          "fields": {
-            "section": "section_number",
-            "streamUrl": "listen_url",
-            "durationSec": "playtime"
-          }
-        }
-      }
-    },
-    {
       "id": "lrts",
       "name": "懒人听书",
       "version": "1.5.0",
@@ -560,31 +493,6 @@
           }
         ]
       }
-    },
-    {
-      "id": "podcast-rss",
-      "name": "RSS 播客订阅",
-      "version": "1.0.0",
-      "lang": "zh",
-      "type": "rss",
-      "baseUrl": "",
-      "description": "通用标准 RSS / Podcast 2.0 音频订阅源，支持导入任意公开或个人订阅 Feed。",
-      "author": "EchoShelf",
-      "iconUrl": "",
-      "nsfw": false,
-      "auth": {
-        "mode": "none",
-        "fields": [
-          {
-            "key": "feedUrl",
-            "label": "RSS 订阅地址",
-            "secret": false,
-            "required": true,
-            "placeholder": "https://example.com/feed.xml"
-          }
-        ]
-      },
-      "endpoints": {}
     }
   ]
 }
