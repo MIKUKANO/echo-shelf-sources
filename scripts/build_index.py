@@ -20,7 +20,7 @@ INDEX_MIN_PATH = ROOT / "index.min.json"
 
 REQUIRED_FIELDS = ("id", "name", "version", "lang", "type", "description")
 VALID_TYPES = {"api_json", "rss"}
-VALID_AUTH_MODES = {"none", "header", "cookie", "basic", "web_login"}
+VALID_AUTH_MODES = {"none", "header", "cookie", "basic", "web_login", "native", "native_only"}
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
@@ -157,26 +157,57 @@ def _validate_progress_sync(rules: dict, file_path: Path) -> None:
 def _validate_native_login(auth: dict, base, file_path: Path) -> None:
     config = auth["nativeLogin"]
     where = f"{file_path}: auth.nativeLogin"
-    if (auth.get("mode") != "web_login" or not auth.get("checkEndpoint")
+    if (auth.get("mode") not in {"web_login", "native", "native_only"} or not auth.get("checkEndpoint")
             or not (auth.get("userInfoFields") or {}).get("userId")
             or auth.get("cookieHeader", "Cookie") != "Cookie"):
-        raise ValueError(f"{where}: expected web fallback and verified cookie session")
-    if (not isinstance(config, dict) or config.get("format") != "base64_json"
-            or set(config) != {"format", "path", "captchaAppId", "fields", "privacyUrl", "termsUrl"}
+        raise ValueError(f"{where}: expected verified native cookie session")
+    allowed = {
+        "format", "path", "captchaAppId", "fields", "privacyUrl", "termsUrl",
+        "baseUrl", "method", "passwordEncoding", "extraFields",
+        "sessionPath", "sessionCookieName",
+    }
+    if (not isinstance(config, dict)
+            or set(config) - allowed
+            or config.get("format", "base64_json") not in {"base64_json", "json", "form", "md5_form"}
             or not isinstance(config["path"], str)
             or not re.fullmatch(r"/(?!/)[A-Za-z0-9_/-]+", config["path"])
-            or not isinstance(config["captchaAppId"], str)
-            or not re.fullmatch(r"[0-9]{6,15}", config["captchaAppId"])):
+            or config.get("method", "POST") != "POST"
+            or config.get("passwordEncoding", "md5" if config.get("format") == "md5_form" else "base64")
+            not in {"plain", "base64", "md5"}
+            or not isinstance(config.get("captchaAppId", ""), str)
+            or (config.get("captchaAppId", "") != ""
+                and not re.fullmatch(r"[0-9]{6,15}", config["captchaAppId"]))):
         raise ValueError(f"{where}: invalid native login configuration")
+    auth_base = urlsplit(config.get("baseUrl", "") or f"{base.scheme}://{base.netloc}")
+    if auth_base.scheme != "https" or not auth_base.hostname or auth_base.username is not None \
+            or auth_base.query or auth_base.fragment:
+        raise ValueError(f"{where}: baseUrl must be HTTPS without user info, query or fragment")
     fields = config["fields"]
     _validate_str_map(fields, "auth.nativeLogin.fields", file_path)
     if (set(fields) != {"account", "password", "ticket", "random"}
             or len(set(fields.values())) != 4
             or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", value) for value in fields.values())):
         raise ValueError(f"{where}: invalid field names")
+    extra = config.get("extraFields", {})
+    _validate_str_map(extra, "auth.nativeLogin.extraFields", file_path)
+    if any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", key) or len(value) > 256
+           for key, value in extra.items()):
+        raise ValueError(f"{where}: invalid extra field names")
+    session_path = config.get("sessionPath", "")
+    session_cookie = config.get("sessionCookieName", "token")
+    if (not isinstance(session_path, str) or len(session_path) > 256
+            or (session_path and not re.fullmatch(
+                r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*(?:\|[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*)*",
+                session_path))
+            or not isinstance(session_cookie, str)
+            or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", session_cookie or "token")):
+        raise ValueError(f"{where}: invalid session extraction fields")
     for key in ("termsUrl", "privacyUrl"):
-        url = urlsplit(config[key] if isinstance(config[key], str) else "")
-        if (url.scheme, url.netloc) != (base.scheme, base.netloc):
+        value = config.get(key, "")
+        url = urlsplit(value if isinstance(value, str) else "")
+        if value and (url.scheme, url.netloc) not in {
+            (base.scheme, base.netloc), (auth_base.scheme, auth_base.netloc)
+        }:
             raise ValueError(f"{where}: {key} must share the API origin")
 
 
