@@ -57,7 +57,7 @@
       "properties": {
         "mode": {
           "type": "string",
-          "enum": ["none", "header", "cookie", "basic", "web_login"]
+          "enum": ["none", "header", "cookie", "basic", "native", "native_only", "web_login"]
         },
         "loginUrl": {
           "type": "string"
@@ -66,7 +66,7 @@
           "type": "object",
           "required": ["format", "path", "fields", "captchaAppId", "termsUrl", "privacyUrl"],
           "properties": {
-            "format": {"const": "base64_json"},
+            "format": {"enum": ["base64_json", "json", "form", "md5_form"]},
             "path": {"type": "string", "pattern": "^/(?!/)[A-Za-z0-9_/-]+$"},
             "captchaAppId": {"type": "string", "pattern": "^[0-9]{6,15}$"},
             "termsUrl": {"type": "string", "pattern": "^https://"},
@@ -76,6 +76,32 @@
               "required": ["account", "password", "ticket", "random"],
               "maxProperties": 4,
               "additionalProperties": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"}
+            },
+            "baseUrl": {"type": "string", "pattern": "^https://"},
+            "method": {"enum": ["POST"]},
+            "passwordEncoding": {"enum": ["plain", "base64", "md5"]},
+            "sessionPath": {"type": "string"},
+            "sessionCookieName": {"type": "string"},
+            "extraFields": {"type": "object", "additionalProperties": {"type": "string"}},
+            "phoneCode": {
+              "type": "object",
+              "required": ["requestPath", "requestFields", "path", "fields"],
+              "properties": {
+                "requestPath": {"type": "string", "pattern": "^/(?!/)[A-Za-z0-9_./-]+$"},
+                "requestBaseUrl": {"type": "string", "pattern": "^https://"},
+                "requestMethod": {"enum": ["GET", "POST"]},
+                "requestFields": {"type": "object", "required": ["phone", "ticket", "random", "loginKey"], "additionalProperties": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"}},
+                "requestExtraFields": {"type": "object", "additionalProperties": {"type": "string"}},
+                "path": {"type": "string", "pattern": "^/(?!/)[A-Za-z0-9_/-]+$"},
+                "method": {"enum": ["POST"]},
+                "format": {"enum": ["form", "json"]},
+                "captchaAppId": {"type": "string", "pattern": "^[0-9]{6,15}$"},
+                "fields": {"type": "object", "required": ["phone", "code", "loginKey"], "additionalProperties": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"}},
+                "extraFields": {"type": "object", "additionalProperties": {"type": "string"}},
+                "sessionPath": {"type": "string"},
+                "sessionCookieName": {"type": "string"}
+              },
+              "additionalProperties": false
             }
           },
           "additionalProperties": false

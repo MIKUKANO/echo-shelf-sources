@@ -164,7 +164,7 @@ def _validate_native_login(auth: dict, base, file_path: Path) -> None:
     allowed = {
         "format", "path", "captchaAppId", "fields", "privacyUrl", "termsUrl",
         "baseUrl", "method", "passwordEncoding", "extraFields",
-        "sessionPath", "sessionCookieName",
+        "sessionPath", "sessionCookieName", "phoneCode",
     }
     if (not isinstance(config, dict)
             or set(config) - allowed
@@ -193,6 +193,45 @@ def _validate_native_login(auth: dict, base, file_path: Path) -> None:
     if any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", key) or len(value) > 256
            for key, value in extra.items()):
         raise ValueError(f"{where}: invalid extra field names")
+    phone = config.get("phoneCode")
+    if phone is not None:
+        phone_allowed = {
+            "requestPath", "requestBaseUrl", "requestMethod", "requestFields",
+            "requestExtraFields", "path", "method", "format", "captchaAppId",
+            "fields", "extraFields", "sessionPath", "sessionCookieName",
+        }
+        if not isinstance(phone, dict) or set(phone) - phone_allowed:
+            raise ValueError(f"{where}.phoneCode: invalid fields")
+        for key in ("requestPath", "path"):
+            if not isinstance(phone.get(key), str) or not re.fullmatch(
+                    r"/(?!/)[A-Za-z0-9_./-]+", phone[key]):
+                raise ValueError(f"{where}.phoneCode: invalid path")
+        if phone.get("requestMethod", "GET") not in {"GET", "POST"} \
+                or phone.get("method", "POST") != "POST" \
+                or phone.get("format", "form") not in {"form", "json"}:
+            raise ValueError(f"{where}.phoneCode: invalid method or format")
+        request_base = urlsplit(phone.get("requestBaseUrl", ""))
+        if phone.get("requestBaseUrl") and (
+                request_base.scheme != "https" or not request_base.hostname
+                or request_base.username is not None or request_base.query
+                or request_base.fragment):
+            raise ValueError(f"{where}.phoneCode: invalid requestBaseUrl")
+        for key, required in (("requestFields", {"phone", "ticket", "random", "loginKey"}),
+                              ("fields", {"phone", "code", "loginKey"})):
+            values = phone.get(key)
+            if not isinstance(values, dict) or set(values) != required:
+                raise ValueError(f"{where}.phoneCode: invalid {key}")
+            _validate_str_map(values, f"auth.nativeLogin.phoneCode.{key}", file_path)
+            if len(set(values.values())) != len(values) or any(
+                    not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", value)
+                    for value in values.values()):
+                raise ValueError(f"{where}.phoneCode: invalid {key} names")
+        for key in ("requestExtraFields", "extraFields"):
+            values = phone.get(key, {})
+            _validate_str_map(values, f"auth.nativeLogin.phoneCode.{key}", file_path)
+            if any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name) or len(value) > 256
+                   for name, value in values.items()):
+                raise ValueError(f"{where}.phoneCode: invalid {key}")
     session_path = config.get("sessionPath", "")
     session_cookie = config.get("sessionCookieName", "token")
     if (not isinstance(session_path, str) or len(session_path) > 256

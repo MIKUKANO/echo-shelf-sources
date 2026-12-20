@@ -1,11 +1,11 @@
 {
   "id": "lrts",
   "name": "懒人听书",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "lang": "zh",
   "type": "api_json",
   "baseUrl": "https://m.lrts.me/ajax",
-  "description": "账号密码原生登录、会员资料、收听进度同步。支持分类榜单、多档音质和离线收听。",
+  "description": "账号密码、短信验证码和网页第三方登录、会员资料、收听进度同步。支持分类榜单、多档音质和离线收听。",
   "author": "听屿",
   "iconUrl": "https://assets.lrts.me/fed-lrts-wap/img/logo_round.6220c41.png",
   "nsfw": false,
@@ -15,8 +15,8 @@
     "Accept": "application/json, text/plain, */*"
   },
   "auth": {
-    "mode": "native_only",
-    "loginUrl": "",
+    "mode": "web_login",
+    "loginUrl": "https://m.lrts.me/login",
     "nativeLogin": {
       "format": "md5_form",
       "path": "/lrts/cgi/login/accountLogin",
@@ -37,7 +37,37 @@
       "sessionCookieName": "token",
       "method": "POST",
       "baseUrl": "https://shapi.lanrentingshu.com",
-      "passwordEncoding": "md5"
+      "passwordEncoding": "md5",
+      "phoneCode": {
+        "requestPath": "/yyting/usercenter/getVerifyCode.action",
+        "requestBaseUrl": "https://shapi.mting.info",
+        "requestMethod": "GET",
+        "requestFields": {
+          "phone": "phoneNum",
+          "ticket": "swipeTicket",
+          "random": "randstr",
+          "loginKey": "loginKey"
+        },
+        "requestExtraFields": {
+          "type": "15",
+          "loginKey": ""
+        },
+        "path": "/lrts/cgi/login/phoneVerifyLogin",
+        "method": "POST",
+        "format": "form",
+        "captchaAppId": "2082591240",
+        "fields": {
+          "phone": "phoneNum",
+          "code": "verifyCode",
+          "loginKey": "loginKey"
+        },
+        "extraFields": {
+          "tempAccount": "{phone}",
+          "platForm": "11"
+        },
+        "sessionPath": "list.token|data.token|token",
+        "sessionCookieName": "token"
+      }
     },
     "checkEndpoint": "/getUserInfo",
     "cookieHeader": "Cookie",
@@ -49,7 +79,14 @@
       10003
     ],
     "methods": [
-      "password"
+      "password",
+      "phone_code",
+      "web_oauth",
+      "qq",
+      "wechat",
+      "weibo",
+      "xiaomi",
+      "huawei"
     ],
     "logoutEndpoint": "/logout",
     "userInfoFields": {
@@ -66,7 +103,9 @@
         "mqqopensdkapi://",
         "wtloginmqq2://",
         "tim://",
-        "sinaweibo://"
+        "sinaweibo://",
+        "weixin://",
+        "wechat://"
       ],
       "cookieDomains": [
         "https://m.lrts.me",
