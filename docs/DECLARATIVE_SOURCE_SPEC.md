@@ -59,7 +59,7 @@
 - 页码和章节序号从 1 开始，偏移从 0 开始。映射 `fields` 的键是客户端字段名，值是响应字段路径。书籍至少需要 `id` 和 `title`。作者数组可用 `authors`、`authorFirst`、`authorLast`，章节数组可用 `chapterItems` 统计集数。
 - 片头片尾用 `openingDurationSec`、`endingDurationSec` 表示秒，或用 `openingDurationMs`、`endingDurationMs` 表示毫秒。毫秒优先并向下取整。章节时长 `durationSec` 用秒。
 
-`method` 支持 GET 和 POST，查询参数写在相对路径中。客户端会对搜索关键词 `{query}` 进行 URL 编码。`headers` 仅包含公开固定的 API 请求头。公开动作默认不附加登录信息，需要登录的动作显式设置 `requiresAuth: true`。不要提交账号、令牌或个人订阅地址。
+`method` 支持 GET 和 POST，查询参数写在相对路径中。客户端会对搜索关键词 `{query}` 进行 URL 编码。POST 动作可在 `body` 中声明 JSON 字段，字段值支持动作占位符，例如 `{"bookId":"{bookId}","page":"{page}"}`。`headers` 仅包含公开固定的 API 请求头。公开动作默认不附加登录信息，需要登录的动作显式设置 `requiresAuth: true`。不要提交账号、令牌或个人订阅地址。
 
 用 `rules.statusField` 指定状态字段，`successValues` 列出成功值，`messageField` 指定错误信息路径。例如，状态位于 `status`，成功值可能是数字或字符串时，可声明以下规则片段。
 

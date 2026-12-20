@@ -260,6 +260,11 @@
           "type": "object",
           "additionalProperties": { "type": "string" }
         },
+        "body": {
+          "type": "object",
+          "description": "JSON body fields for POST actions. Values accept the same placeholders as path.",
+          "additionalProperties": { "type": "string" }
+        },
         "rejectIfNonEmpty": {
           "type": "array",
           "items": { "type": "string" }
