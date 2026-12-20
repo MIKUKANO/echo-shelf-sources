@@ -138,6 +138,12 @@
 
 `recent` 必须声明 `requiresAuth: true`、`itemsPath` 和 `fields` 中的 `id`、`lastSection`、`lastPositionSec`。建议同时映射 `chapterId` 和 `updatedAt`。`progressSync.fields` 的八个映射值必须互不相同，且不能与 `match` 的键重叠。`section` 和 `page` 从 1 开始。
 
+## 福利任务边界
+
+懒人听书的福利页使用任务状态机。客户端先取得任务 ID、任务类型和所需时长，完成目标页面计时后再提交完成动作。广告奖励还需要广告 SDK 提供一次性验证材料，例如 `traceId`、广告 ID 或奖励 token。
+
+当前声明式清单没有福利任务字段，本体也不会把未知接口当作后台签到或自动领奖。音源不得把福利接口塞进 `latest`、`collection`、`recent` 或 `progressSync`。未来若增加福利协议，必须单独声明任务列表、用户主动触发的完成动作、验证材料和结果校验，并保证失败不会重复发放奖励。未完成协议前，清单只维护书目、播放、收藏和收听进度。
+
 ## 构建与验证
 
 在音源仓库根目录使用 Python 3.12 执行以下命令。离线检查不访问内容站点。提交时包含清单和两个生成的索引，[持续集成](../.github/workflows/build-index.yml)会检查它们是否一致。
