@@ -1,11 +1,11 @@
 {
   "id": "lrts",
   "name": "懒人听书",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "lang": "zh",
   "type": "api_json",
   "baseUrl": "https://m.lrts.me/ajax",
-  "description": "账号密码、短信验证码和网页第三方登录、会员资料、收听进度同步。支持分类榜单、多档音质和离线收听。",
+  "description": "账号密码、短信验证（试用）和网页第三方登录、会员资料、收听进度同步。支持分类榜单、多档音质和离线收听。",
   "author": "听屿",
   "iconUrl": "https://assets.lrts.me/fed-lrts-wap/img/logo_round.6220c41.png",
   "nsfw": false,
@@ -49,15 +49,14 @@
           "loginKey": "loginKey"
         },
         "requestExtraFields": {
-          "type": "15",
-          "loginKey": ""
+          "type": "15"
         },
         "path": "/lrts/cgi/login/phoneVerifyLogin",
         "method": "POST",
         "format": "form",
         "captchaAppId": "2082591240",
         "fields": {
-          "phone": "phoneNum",
+          "phone": "phone",
           "code": "verifyCode",
           "loginKey": "loginKey"
         },
@@ -85,8 +84,7 @@
       "qq",
       "wechat",
       "weibo",
-      "xiaomi",
-      "huawei"
+      "xiaomi"
     ],
     "logoutEndpoint": "/logout",
     "userInfoFields": {

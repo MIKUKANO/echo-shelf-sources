@@ -113,7 +113,11 @@
 | `methods`、`webView.allowExternalSchemes` | 描述登录方式及允许的外部跳转。仍受客户端内置限制 |
 | `webView.interceptRedirectHosts` | 对指定跳转触发账号校验。旧 `cookieDomains` 和 `successUrlPatterns` 不扩大站点授权范围 |
 
-保留 `auth.mode = web_login` 和同源 `loginUrl`，旧客户端仍可使用网页。可选的 `auth.nativeLogin` 让新版客户端优先显示 Flutter 账号密码表单。它要求同源的 `termsUrl`、`privacyUrl`，相对路径 `path`，公开的腾讯验证码 `captchaAppId` 和 `fields` 字段名映射。只支持固定的 `base64_json` 格式。用户手动完成安全验证后，客户端以 HTTPS POST 提交映射后的 `account`、`password`、`ticket` 和 `random`。密码用 UTF-8 字节做 Base64 编码，传输安全由 HTTPS 提供。
+保留 `auth.mode = web_login` 和同源 `loginUrl`，兼容网页入口。可选的 `auth.nativeLogin` 声明密码表单。通过 HTTPS POST 提交 `account`、`password`、`ticket` 和 `random` 对应字段，按接口选择 `base64_json`、`json`、`form` 或 `md5_form`。密码编码由 `passwordEncoding` 指定。
+
+可选的 `auth.nativeLogin.phoneCode` 独立声明短信验证。发送使用 `requestPath`、`requestFields`（phone、ticket、random、loginKey），可指定 HTTPS `requestBaseUrl`。验证使用 `path`、`fields`（phone、code、loginKey）和 POST。每组映射的字段名必须唯一，额外字段不得覆盖映射。短信安全验证使用本节自己的 `captchaAppId`。两个路径都应以单个斜杠开头，禁止空路径段和目录跳转。客户端会忽略无效的短信配置。
+
+网页唤起第三方应用要求同时声明 `auth.methods` 和 `webView.allowExternalSchemes`，且跳转来自受支持的 HTTPS 主页面。声明不会生成原生 SDK 授权入口。登录结果以音源自己的账号验证为准。
 
 登录和验证都要求明确的成功状态。客户端用返回的会话独立请求 `auth.checkEndpoint`，确认 `userInfoFields.userId` 有效后才替换本地登录信息。密码和验证结果不持久化。账号卡片支持 `nickname`、`avatarUrl`、`feeType`、`vipExpireMs`，字段可用竖线指定备用路径。
 

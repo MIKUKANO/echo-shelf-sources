@@ -87,19 +87,19 @@
               "type": "object",
               "required": ["requestPath", "requestFields", "path", "fields"],
               "properties": {
-                "requestPath": {"type": "string", "pattern": "^/(?!/)[A-Za-z0-9_./-]+$"},
+                "requestPath": {"type": "string", "pattern": "^(?!.*//)(?!.*/[.]{1,2}(?:/|$))/[A-Za-z0-9_./-]+$"},
                 "requestBaseUrl": {"type": "string", "pattern": "^https://"},
                 "requestMethod": {"enum": ["GET", "POST"]},
-                "requestFields": {"type": "object", "required": ["phone", "ticket", "random", "loginKey"], "additionalProperties": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"}},
-                "requestExtraFields": {"type": "object", "additionalProperties": {"type": "string"}},
-                "path": {"type": "string", "pattern": "^/(?!/)[A-Za-z0-9_/-]+$"},
+                "requestFields": {"type": "object", "maxProperties": 4, "required": ["phone", "ticket", "random", "loginKey"], "additionalProperties": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"}},
+                "requestExtraFields": {"type": "object", "propertyNames": {"pattern": "^[A-Za-z][A-Za-z0-9_]*$"}, "additionalProperties": {"type": "string", "maxLength": 256}},
+                "path": {"type": "string", "pattern": "^(?!.*//)(?!.*/[.]{1,2}(?:/|$))/[A-Za-z0-9_./-]+$"},
                 "method": {"enum": ["POST"]},
                 "format": {"enum": ["form", "json"]},
                 "captchaAppId": {"type": "string", "pattern": "^[0-9]{6,15}$"},
-                "fields": {"type": "object", "required": ["phone", "code", "loginKey"], "additionalProperties": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"}},
-                "extraFields": {"type": "object", "additionalProperties": {"type": "string"}},
-                "sessionPath": {"type": "string"},
-                "sessionCookieName": {"type": "string"}
+                "fields": {"type": "object", "maxProperties": 3, "required": ["phone", "code", "loginKey"], "additionalProperties": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"}},
+                "extraFields": {"type": "object", "propertyNames": {"pattern": "^[A-Za-z][A-Za-z0-9_]*$"}, "additionalProperties": {"type": "string", "maxLength": 256}},
+                "sessionPath": {"type": "string", "maxLength": 256},
+                "sessionCookieName": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"}
               },
               "additionalProperties": false
             }

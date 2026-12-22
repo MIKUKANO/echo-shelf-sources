@@ -58,6 +58,21 @@ class ManifestTest(unittest.TestCase):
             with self.subTest(section=section, changes=changes), self.assertRaises(ValueError):
                 validate_manifest(data, "lrts", Path("manifest.json"))
 
+    def test_sms_contract(self):
+        source = build_payload()["sources"][0]
+        phone = source["auth"]["nativeLogin"]["phoneCode"]
+        for changes in [
+            {"path": "/foo/../login"}, {"requestPath": "//host/send"},
+            {"path": "/foo//login"}, {"captchaAppId": "bad"},
+            {"fields": dict(phone["fields"], code=phone["fields"]["phone"])},
+            {"requestExtraFields": {phone["requestFields"]["phone"]: "override"}},
+            {"extraFields": {phone["fields"]["code"]: "override"}},
+        ]:
+            data = copy.deepcopy(source)
+            data["auth"]["nativeLogin"]["phoneCode"].update(changes)
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                validate_manifest(data, "lrts", Path("manifest.json"))
+
     def test_valid(self):
         self.validate(
             search={"path": "/search?q={query}", "itemsPath": "list"},
