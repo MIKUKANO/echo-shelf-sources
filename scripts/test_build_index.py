@@ -62,6 +62,7 @@ class ManifestTest(unittest.TestCase):
         source = build_payload()["sources"][0]
         phone = source["auth"]["nativeLogin"]["phoneCode"]
         for changes in [
+            {"baseUrl": "http://example.org"}, {"baseUrl": "https://name@example.org"},
             {"path": "/foo/../login"}, {"requestPath": "//host/send"},
             {"path": "/foo//login"}, {"captchaAppId": "bad"},
             {"fields": dict(phone["fields"], code=phone["fields"]["phone"])},

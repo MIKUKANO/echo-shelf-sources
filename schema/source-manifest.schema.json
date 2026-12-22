@@ -88,6 +88,7 @@
               "required": ["requestPath", "requestFields", "path", "fields"],
               "properties": {
                 "requestPath": {"type": "string", "pattern": "^(?!.*//)(?!.*/[.]{1,2}(?:/|$))/[A-Za-z0-9_./-]+$"},
+                "baseUrl": {"type": "string", "pattern": "^https://"},
                 "requestBaseUrl": {"type": "string", "pattern": "^https://"},
                 "requestMethod": {"enum": ["GET", "POST"]},
                 "requestFields": {"type": "object", "maxProperties": 4, "required": ["phone", "ticket", "random", "loginKey"], "additionalProperties": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"}},

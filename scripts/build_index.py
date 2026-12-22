@@ -196,7 +196,7 @@ def _validate_native_login(auth: dict, base, file_path: Path) -> None:
     phone = config.get("phoneCode")
     if phone is not None:
         phone_allowed = {
-            "requestPath", "requestBaseUrl", "requestMethod", "requestFields",
+            "requestPath", "requestBaseUrl", "baseUrl", "requestMethod", "requestFields",
             "requestExtraFields", "path", "method", "format", "captchaAppId",
             "fields", "extraFields", "sessionPath", "sessionCookieName",
         }
@@ -214,19 +214,21 @@ def _validate_native_login(auth: dict, base, file_path: Path) -> None:
         if "captchaAppId" in phone and (not isinstance(phone["captchaAppId"], str)
                 or not re.fullmatch(r"[0-9]{6,15}", phone["captchaAppId"])):
             raise ValueError(f"{where}.phoneCode: invalid captcha id")
-        if not isinstance(phone.get("requestBaseUrl", ""), str):
-            raise ValueError(f"{where}.phoneCode: invalid requestBaseUrl")
+        for name in ("requestBaseUrl", "baseUrl"):
+            if name not in phone:
+                continue
+            raw = phone[name]
+            if not isinstance(raw, str):
+                raise ValueError(f"{where}.phoneCode: invalid {name}")
+            base_url = urlsplit(raw)
+            if (base_url.scheme != "https" or not base_url.hostname
+                    or base_url.username is not None or "?" in raw or "#" in raw):
+                raise ValueError(f"{where}.phoneCode: invalid {name}")
         if (not isinstance(phone.get("sessionPath", ""), str)
                 or len(phone.get("sessionPath", "")) > 256
                 or not isinstance(phone.get("sessionCookieName", "token"), str)
                 or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", phone.get("sessionCookieName", "token"))):
             raise ValueError(f"{where}.phoneCode: invalid session fields")
-        request_base = urlsplit(phone.get("requestBaseUrl", ""))
-        if phone.get("requestBaseUrl") and (
-                request_base.scheme != "https" or not request_base.hostname
-                or request_base.username is not None or request_base.query
-                or request_base.fragment):
-            raise ValueError(f"{where}.phoneCode: invalid requestBaseUrl")
         for key, required in (("requestFields", {"phone", "ticket", "random", "loginKey"}),
                               ("fields", {"phone", "code", "loginKey"})):
             values = phone.get(key)

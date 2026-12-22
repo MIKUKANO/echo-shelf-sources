@@ -6,7 +6,7 @@
     {
       "id": "lrts",
       "name": "懒人听书",
-      "version": "1.7.1",
+      "version": "1.7.2",
       "lang": "zh",
       "type": "api_json",
       "baseUrl": "https://m.lrts.me/ajax",
@@ -23,27 +23,21 @@
         "mode": "web_login",
         "loginUrl": "https://m.lrts.me/login",
         "nativeLogin": {
-          "format": "md5_form",
-          "path": "/lrts/cgi/login/accountLogin",
+          "format": "base64_json",
+          "path": "/logon",
           "fields": {
             "account": "account",
-            "password": "accountPassport",
+            "password": "pwd",
             "ticket": "swipeTicket",
-            "random": "randStr"
+            "random": "randstr"
           },
           "captchaAppId": "2082591240",
           "termsUrl": "https://m.lrts.me/h5/help/84",
           "privacyUrl": "https://m.lrts.me/h5/help/privacy_android",
-          "extraFields": {
-            "tempAccount": "{account}",
-            "platForm": "6"
-          },
-          "sessionPath": "list.token|data.token|token",
-          "sessionCookieName": "token",
           "method": "POST",
-          "baseUrl": "https://shapi.lanrentingshu.com",
-          "passwordEncoding": "md5",
+          "passwordEncoding": "base64",
           "phoneCode": {
+            "baseUrl": "https://shapi.lanrentingshu.com",
             "requestPath": "/yyting/usercenter/getVerifyCode.action",
             "requestBaseUrl": "https://shapi.mting.info",
             "requestMethod": "GET",

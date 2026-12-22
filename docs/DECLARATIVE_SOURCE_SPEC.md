@@ -115,7 +115,7 @@
 
 保留 `auth.mode = web_login` 和同源 `loginUrl`，兼容网页入口。可选的 `auth.nativeLogin` 声明密码表单。通过 HTTPS POST 提交 `account`、`password`、`ticket` 和 `random` 对应字段，按接口选择 `base64_json`、`json`、`form` 或 `md5_form`。密码编码由 `passwordEncoding` 指定。
 
-可选的 `auth.nativeLogin.phoneCode` 独立声明短信验证。发送使用 `requestPath`、`requestFields`（phone、ticket、random、loginKey），可指定 HTTPS `requestBaseUrl`。验证使用 `path`、`fields`（phone、code、loginKey）和 POST。每组映射的字段名必须唯一，额外字段不得覆盖映射。短信安全验证使用本节自己的 `captchaAppId`。两个路径都应以单个斜杠开头，禁止空路径段和目录跳转。客户端会忽略无效的短信配置。
+可选的 `auth.nativeLogin.phoneCode` 独立声明短信验证。发送使用 `requestPath`、`requestFields`（phone、ticket、random、loginKey），可指定 HTTPS `requestBaseUrl`。验证使用 `path`、`fields`（phone、code、loginKey）和 POST。听屿 v0.8.12 起可用 `phoneCode.baseUrl` 独立指定短信登录的 HTTPS 服务地址，省略时继承密码登录地址。跨站登录只使用明确声明的会话字段，不转发其他站点的 Cookie。每组映射的字段名必须唯一，额外字段不得覆盖映射。短信安全验证使用本节自己的 `captchaAppId`。两个路径都应以单个斜杠开头，禁止空路径段和目录跳转。客户端会忽略无效的短信配置。
 
 网页唤起第三方应用要求同时声明 `auth.methods` 和 `webView.allowExternalSchemes`，且跳转来自受支持的 HTTPS 主页面。声明不会生成原生 SDK 授权入口。登录结果以音源自己的账号验证为准。
 
